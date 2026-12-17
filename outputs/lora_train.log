@@ -1,0 +1,38 @@
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 9265.30it/s]
+trainable params: 8,798,208 || all params: 502,830,976 || trainable%: 1.7497
+ep 1/3 | step 10/350 | loss 4.774 | lr 7.33e-05 | 35s
+ep 1/3 | step 20/350 | loss 4.180 | lr 1.40e-04 | 69s
+ep 1/3 | step 30/350 | loss 4.744 | lr 2.00e-04 | 102s
+ep 1/3 | step 40/350 | loss 2.526 | lr 2.00e-04 | 134s
+ep 1/3 | step 50/350 | loss 4.971 | lr 1.98e-04 | 167s
+ep 1/3 | step 60/350 | loss 2.803 | lr 1.96e-04 | 198s
+ep 1/3 | step 70/350 | loss 5.266 | lr 1.93e-04 | 229s
+ep 1/3 | step 80/350 | loss 4.458 | lr 1.89e-04 | 261s
+ep 1/3 | step 90/350 | loss 1.002 | lr 1.84e-04 | 294s
+ep 1/3 | step 100/350 | loss 1.976 | lr 1.78e-04 | 326s
+ep 1/3 | step 110/350 | loss 2.828 | lr 1.72e-04 | 361s
+ep 1/3 | step 120/350 | loss 1.331 | lr 1.65e-04 | 398s
+ep 1/3 | step 130/350 | loss 0.744 | lr 1.58e-04 | 430s
+ep 1/3 | step 140/350 | loss 0.212 | lr 1.50e-04 | 464s
+ep 1/3 | step 150/350 | loss 1.599 | lr 1.41e-04 | 496s
+ep 1/3 | step 160/350 | loss 1.017 | lr 1.33e-04 | 529s
+ep 1/3 | step 170/350 | loss 2.248 | lr 1.24e-04 | 563s
+ep 1/3 | step 180/350 | loss 2.359 | lr 1.14e-04 | 594s
+ep 1/3 | step 190/350 | loss 0.882 | lr 1.05e-04 | 625s
+ep 1/3 | step 200/350 | loss 2.713 | lr 9.57e-05 | 658s
+ep 1/3 | step 210/350 | loss 4.892 | lr 8.65e-05 | 692s
+ep 1/3 | step 220/350 | loss 0.444 | lr 7.74e-05 | 725s
+ep 1/3 | step 230/350 | loss 0.340 | lr 6.86e-05 | 758s
+ep 1/3 | step 240/350 | loss 0.331 | lr 6.02e-05 | 792s
+ep 1/3 | step 250/350 | loss 0.668 | lr 5.22e-05 | 824s
+ep 1/3 | step 260/350 | loss 1.480 | lr 4.47e-05 | 856s
+ep 1/3 | step 270/350 | loss 1.802 | lr 3.78e-05 | 888s
+ep 1/3 | step 280/350 | loss 0.584 | lr 3.16e-05 | 922s
+ep 1/3 | step 290/350 | loss 0.987 | lr 2.60e-05 | 956s
+ep 1/3 | step 300/350 | loss 1.719 | lr 2.12e-05 | 989s
+ep 1/3 | step 310/350 | loss 0.259 | lr 1.72e-05 | 1021s
+ep 1/3 | step 320/350 | loss 0.821 | lr 1.41e-05 | 1055s
+ep 1/3 | step 330/350 | loss 0.893 | lr 1.18e-05 | 1088s
+ep 1/3 | step 340/350 | loss 0.308 | lr 1.05e-05 | 1123s
+ep 1/3 | step 350/350 | loss 0.297 | lr 1.00e-05 | 1155s
+[saved] LoRA adapter → outputs/lora_adapter

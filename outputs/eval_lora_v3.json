@@ -1,0 +1,28 @@
+{
+  "file": "outputs/lora_samples_v3.txt",
+  "replies": 6,
+  "total_chars": 254,
+  "avg_chars_per_reply": 42.3,
+  "meme_hits": 7,
+  "meme_density_per_100_chars": 2.76,
+  "avg_memes_per_reply": 1.17,
+  "replies_with_meme_pct": 100.0,
+  "top10": [
+    [
+      "（叉腰）",
+      3
+    ],
+    [
+      "（手动狗头）",
+      2
+    ],
+    [
+      "（doge）",
+      1
+    ],
+    [
+      "谁懂啊",
+      1
+    ]
+  ]
+}

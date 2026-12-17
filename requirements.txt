@@ -1,0 +1,7 @@
+# 从零训练小模型（CPU 即可）
+torch>=2.2
+
+# LoRA 微调 Qwen2.5-0.5B-Instruct 用
+transformers>=4.44
+peft>=0.12
+accelerate>=0.30

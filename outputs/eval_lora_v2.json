@@ -1,0 +1,20 @@
+{
+  "file": "outputs/lora_samples_v2.txt",
+  "replies": 6,
+  "total_chars": 251,
+  "avg_chars_per_reply": 41.8,
+  "meme_hits": 2,
+  "meme_density_per_100_chars": 0.8,
+  "avg_memes_per_reply": 0.33,
+  "replies_with_meme_pct": 33.3,
+  "top10": [
+    [
+      "（认真脸）",
+      1
+    ],
+    [
+      "（狗头）",
+      1
+    ]
+  ]
+}

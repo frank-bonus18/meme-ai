@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0c10">
+<meta name="description" content="热梗 AI：语料里掺了大量网络热梗的聊天助手演示，会自然带梗，还会主动发表情包。">
+<title>热梗 AI · 会发表情包的聊天搭子</title>
+<style>
+  :root{
+    --bg:#0b0c10; --panel:#14161d; --panel2:#1a1d27; --line:#242836;
+    --text:#ececf1; --muted:#98a0b3; --accent:#ff7a45; --accent2:#ffb347;
+    --bubble-ai:#1b1f2b; --radius:16px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+    font-family:"PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    font-size:15px;line-height:1.6}
+  body{background:radial-gradient(1200px 500px at 50% -120px,#2a1a12 0%,rgba(11,12,16,0) 60%),var(--bg);
+    background-attachment:fixed;padding-bottom:40px}
+  a{color:var(--accent)}
+  .wrap{max-width:760px;margin:0 auto;padding:0 14px}
+
+  /* ===== 顶栏（sticky） ===== */
+  header.top{position:sticky;top:0;z-index:20;backdrop-filter:blur(12px);
+    background:rgba(11,12,16,.82);border-bottom:1px solid var(--line)}
+  .top-in{max-width:760px;margin:0 auto;padding:10px 14px;display:flex;align-items:center;gap:10px}
+  .logo{width:36px;height:36px;border-radius:11px;flex:none;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));color:#1a0d05;font-weight:800;font-size:19px}
+  .brand-txt span{display:block}
+  .brand-txt .t{font-weight:700;font-size:16px;letter-spacing:.5px}
+  .brand-txt .s{font-size:12px;color:var(--muted);line-height:1.2}
+  .gh{margin-left:auto;font-size:12.5px;color:var(--muted);text-decoration:none;border:1px solid var(--line);
+    padding:5px 10px;border-radius:999px;white-space:nowrap}
+  .gh:hover{color:var(--text);border-color:#3a3f52}
+
+  /* ===== 聊天卡片 ===== */
+  .chat{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:20px;overflow:hidden;
+    display:flex;flex-direction:column;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+  .chat-head{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);
+    font-size:12.5px;color:var(--muted);flex-wrap:wrap}
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;border:1px solid #3b2a1e;
+    color:#ffb38f;background:#2a1a12}
+  .msgs{padding:14px;display:flex;flex-direction:column;gap:12px;height:min(52vh,420px);min-height:300px;
+    overflow-y:auto;scroll-behavior:smooth}
+  .msg{display:flex;gap:8px;align-items:flex-start;max-width:92%}
+  .msg.user{align-self:flex-end;flex-direction:row-reverse}
+  .ava{display:none}
+  .bubble{padding:9px 13px;border-radius:15px;background:var(--bubble-ai);border:1px solid var(--line);
+    white-space:pre-wrap;word-break:break-word;font-size:14.5px}
+  .msg.user .bubble{background:linear-gradient(135deg,#ff7a45,#ffb347);color:#1b0d05;border:none;font-weight:500}
+  .bubble .txt{display:block}
+  .bubble .stk{display:block;width:132px;height:132px;object-fit:contain;border-radius:12px;margin-top:8px;
+    background:#0f1117}
+  .bubble .stk-cap{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+  .bubble .stk-cap b{color:#ffb38f;font-weight:600}
+  .msg.typing .bubble{color:var(--muted);font-style:italic}
+
+  .chips{display:flex;gap:8px;padding:0 14px 10px;flex-wrap:wrap}
+  .chip{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:999px;
+    padding:6px 11px;font-size:12.5px;cursor:pointer}
+  .chip:active{transform:scale(.97)}
+  .composer{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:#101219}
+  .composer input{flex:1;min-width:0;background:var(--panel2);border:1px solid var(--line);border-radius:12px;
+    color:var(--text);padding:10px 12px;font-size:15px;outline:none}
+  .composer input:focus{border-color:#5a3a28}
+  .composer button{border:none;border-radius:12px;padding:0 18px;font-size:15px;font-weight:700;cursor:pointer;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));color:#1a0d05}
+  .composer button:disabled{opacity:.5}
+
+  /* ===== 数据卡片 ===== */
+  h2{font-size:16px;margin:26px 0 10px;letter-spacing:.3px}
+  h2 small{font-weight:400;color:var(--muted);font-size:12.5px;margin-left:6px}
+  .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 10px 8px;text-align:center}
+  .card b{display:block;font-size:20px;line-height:1.25;background:linear-gradient(135deg,#ff9a6b,#ffc56e);
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .card span{display:block;font-size:11.5px;color:var(--muted);line-height:1.35}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+  .panel p{margin:0 0 8px;color:#c9cedb}
+  .panel p:last-child{margin-bottom:0}
+  .panel ul{margin:6px 0 0;padding-left:18px;color:#c9cedb}
+  .panel li{margin:3px 0}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th{color:var(--muted);font-weight:500;white-space:nowrap}
+  tr:last-child td{border-bottom:none}
+  .ok{color:#7ee0a1}
+  .wall{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .wall figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px;text-align:center}
+  .wall img{width:100%;aspect-ratio:1/1;object-fit:contain;border-radius:10px;background:#0f1117;display:block}
+  .wall figcaption{display:block;font-size:11.5px;color:var(--muted);margin-top:4px}
+  .wall figcaption b{display:block;color:#ffb38f;font-weight:600;font-size:12px}
+  footer{margin-top:26px;color:var(--muted);font-size:12px;text-align:center;line-height:1.8}
+  @media (max-width:520px){
+    .cards{grid-template-columns:repeat(2,1fr)}
+    .wall{grid-template-columns:repeat(3,1fr)}
+    .msgs{height:46vh}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-in">
+    <div class="logo">梗</div>
+    <div class="brand-txt"><span class="t">热梗 AI</span><span class="s">会正常说话，也会发狗头</span></div>
+    <a class="gh" href="https://github.com/frank-bonus18/meme-ai" target="_blank" rel="noopener">GitHub ↗</a>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- ===== 聊天 ===== -->
+  <section class="chat">
+    <div class="chat-head">
+      <span class="pill">在线体验</span>
+      <span>回答来自 2290 段语料的本地检索，不是模型推理；梗和表情包都是真的</span>
+    </div>
+    <div class="msgs" id="msgs" aria-live="polite"></div>
+    <div class="chips" id="chips"></div>
+    <form class="composer" id="form" autocomplete="off">
+      <input id="input" type="text" maxlength="60" placeholder="说点什么…比如：今天加班好累" enterkeyhint="send">
+      <button type="submit" id="send">发送</button>
+    </form>
+  </section>
+
+  <!-- ===== 数据 ===== -->
+  <h2>语料里有什么<small>build_corpus.py 统计</small></h2>
+  <div class="cards">
+    <div class="card"><b>2,290</b><span>段对话</span></div>
+    <div class="card"><b>2.04</b><span>热梗 / 100 字</span></div>
+    <div class="card"><b>92.1%</b><span>对话含梗</span></div>
+    <div class="card"><b>12</b><span>表情包 · 35.1% 回答会发</span></div>
+  </div>
+
+  <h2>训练结果<small>同一批 6 个问题，同一 system prompt</small></h2>
+  <div class="panel">
+    <table>
+      <thead><tr><th>模型</th><th>热梗密度</th><th>含梗率</th><th>观感</th></tr></thead>
+      <tbody>
+        <tr><td>Qwen2.5-0.5B 原版</td><td>0.0</td><td>0%</td><td>通顺，但不带梗</td></tr>
+        <tr><td>LoRA v2 · 轻量版</td><td>0.80</td><td>33%</td><td>正常说话，偶尔带语气</td></tr>
+        <tr><td>LoRA · 重梗版 350 步</td><td>2.46</td><td>83%</td><td>句句带梗，开始跑题</td></tr>
+        <tr><td><b>LoRA v3 · 带表情包</b></td><td class="ok">2.76</td><td class="ok">100%</td><td>6 条里 2 条主动发了表情包</td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:10px;font-size:12.5px;color:var(--muted)">
+      密度单位：次 / 100 字。语料端基准 2.04。0.5B 底座小，带梗和答得准常常顾此失彼；完整对比见仓库 README。
+    </p>
+  </div>
+
+  <h2>怎么做的<small>三步</small></h2>
+  <div class="panel">
+    <ul>
+      <li><b>语料</b>：55 条热梗词典（释义 + 例句）+ 100 段手工对话，扩写成 2290 段、23.4 万字。</li>
+      <li><b>表情包</b>：模型只输出 <code>[表情:笑死]</code> 这样的短占位符，由代码换成真实图片链接，不让模型生成图。</li>
+      <li><b>训练</b>：① 1.46M 字符级小 GPT 从零训（验证链路）；② Qwen2.5-0.5B-Instruct 做 LoRA（真正能说话）。</li>
+    </ul>
+  </div>
+
+  <h2>表情包墙<small>模型能发的 12 个</small></h2>
+  <div class="wall" id="wall"></div>
+
+  <footer>
+    热梗 AI · 训练工程 <a href="https://github.com/frank-bonus18/meme-ai" target="_blank" rel="noopener">frank-bonus18/meme-ai</a><br>
+    表情包图片来自网络，仅作演示；正式使用请替换为有授权的素材
+  </footer>
+</main>
+
+<!-- ===== 引擎：纯数据 + 纯函数，不碰 DOM（方便单测） ===== -->
+<script id="engine">
+(function (root) {
+  var DATA = /*__MEME_AI_DATA__*/null;
+  var STOP = /[\s，。！？、,.!?~…"“”（）()：:；;]/g;
+
+  var STK = {};
+  DATA.stickers.forEach(function (s) { STK[s.name] = s; });
+
+  function bigrams(s) {
+    var t = String(s).replace(STOP, ""), set = new Set();
+    for (var i = 0; i < t.length - 1; i++) set.add(t.slice(i, i + 2));
+    return set;
+  }
+
+  var INDEX = DATA.dialogs.map(function (d) { return { u: d[0], a: d[1], bg: bigrams(d[0]) }; });
+
+  function score(qbg, qclean, it) {
+    var inter = 0;
+    qbg.forEach(function (g) { if (it.bg.has(g)) inter++; });
+    var d = (2 * inter) / ((qbg.size + it.bg.size) || 1);
+    if (qclean.length >= 3 && (it.u.indexOf(qclean) !== -1 || qclean.indexOf(it.u) !== -1)) d += 0.25;
+    return d;
+  }
+
+  var FALLBACK = [
+    "哈哈哈哈这题有点超纲，换个说法再问一遍？[表情:狗头]",
+    "好家伙，这个我真没接住，先给你磕一个。[表情:破防]",
+    "emmm……让我缓缓，要不换个话题？[表情:无语]",
+    "谁懂啊，这个我也不会，但我可以先笑为敬。[表情:笑死]",
+    "听君一席话，如听一席话。再聊点别的？[表情:摸鱼]"
+  ];
+
+  function retrieve(q) {
+    var qclean = String(q).replace(STOP, "");
+    var qbg = bigrams(q);
+    if (!qbg.size) return null;
+    var best = -1, i, s, scored = [];
+    for (i = 0; i < INDEX.length; i++) {
+      s = score(qbg, qclean, INDEX[i]);
+      scored.push(s);
+      if (s > best) best = s;
+    }
+    if (best < 0.42) return null;
+    var seen = {}, cands = [];
+    for (i = 0; i < INDEX.length; i++) {
+      if (scored[i] >= best - 0.025 && !seen[INDEX[i].a]) { seen[INDEX[i].a] = 1; cands.push(INDEX[i]); }
+    }
+    var withStk = cands.filter(function (c) { return c.a.indexOf("[表情:") !== -1; });
+    var pool = (withStk.length && Math.random() < 0.8) ? withStk : cands;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  function splitStickers(text) {
+    var parts = [], re = /\[表情[:：]\s*([^\[\]\n]{1,6})\s*\]/g, last = 0, m;
+    text = String(text);
+    while ((m = re.exec(text))) {
+      if (m.index > last) parts.push({ t: "text", v: text.slice(last, m.index) });
+      var st = STK[m[1].trim()];
+      if (st) parts.push({ t: "sticker", v: st });
+      last = re.lastIndex;
+    }
+    if (last < text.length) parts.push({ t: "text", v: text.slice(last) });
+    return parts;
+  }
+
+
+  /* ---- 意图关键词 → 预设回复（覆盖常见话题，比纯字面检索准得多） ---- */
+  var RULES = [
+    { k: ["加班", "领导", "老板", "上班", "打工", "下班", "工作", "开会", "周会", "同事", "挨骂"], a: [
+      "打工人的苦我懂。先把情绪放一放，该干的干完，准点下班；加班记得留记录，该争取的调休别不好意思提。[表情:摸鱼]",
+      "老板画的大饼听听就好，工资到账才是真的。主打一个不吃哑巴亏，身体是自己的。",
+      "抱抱，打工人打工魂。记得摸鱼喝口水，别真把自己熬成电子榨菜。[表情:委屈]"
+    ]},
+    { k: ["好累", "累", "疲惫", "撑不住", "麻了", "心累"], a: [
+      "累了就先歇会儿，别硬撑。喝口热水，出去走两步，天黑之前把今天翻篇。[表情:委屈]",
+      "辛苦啦。能躺着就别坐着，今晚早点睡，明天的事明天再说。[表情:加油]"
+    ]},
+    { k: ["胖了", "长胖", "发胖", "变胖", "减肥", "体重", "瘦", "长肉", "肥"], a: [
+      "三斤而已，两杯水的事。别焦虑，明天多走两步就消了，心态别崩。[表情:笑死]",
+      "减肥主打一个可持续：正常吃饭、少喝奶茶、多走两步。别饿着自己，饿狠了反弹更快。"
+    ]},
+    { k: ["周末", "无聊", "放假", "干嘛", "去哪玩"], a: [
+      "周末就是用来放空和补觉的，躺一天不丢人。想出门就找家没吃过的店，一个人去也行。[表情:摸鱼]",
+      "没安排就去逛逛菜市场或者公园，主打一个松弛感。实在不行挑部高分剧配外卖，电子榨菜管够。"
+    ]},
+    { k: ["室友", "太吵", "吵", "半夜"], a: [
+      "室友半夜开黑确实顶不住。先好好说一次，商量个作息；说不通就耳塞加眼罩，先保住自己的觉。[表情:无语]"
+    ]},
+    { k: ["面试", "求职", "简历", "缺点", "找工作", "offer"], a: [
+      "面试问缺点别硬编，挑一个真的、还能改的，比如「有时候太较真，现在会先对齐目标再动手」。真诚比背模板好使。[表情:狗头]",
+      "面试主打一个双向选择，别把自己放太低。提前准备两个拿得出手的项目，剩下的临场发挥。"
+    ]},
+    { k: ["汇报", "PPT", "ppt", "答辩", "方案", "演讲", "述职"], a: [
+      "PPT 没做完先别慌：结论放第一页，每页一句话，先跑通再美化。写完早点发，别卡点交。[表情:加油]"
+    ]},
+    { k: ["失眠", "睡不着", "睡不戳"], a: [
+      "别硬躺，越躺越焦虑。起来喝口温水，听听白噪音，别看手机。晚安。[表情:晚安]"
+    ]},
+    { k: ["剧", "综艺", "电影", "追剧", "剧荒", "番"], a: [
+      "剧荒就刷老剧，经典永不过时。或者打开美食纪录片当电子榨菜，一集一碗饭。[表情:吃瓜]",
+      "想下饭就找高分短剧或者搞笑综艺，别看解说，直接两倍速看起来。"
+    ]},
+    { k: ["失恋", "分手", "emo", "难过", "心情不好", "不开心", "伤心"], a: [
+      "抱抱。难过就难过一会儿，不用急着振作。吃点热的，睡一觉，明天会好一点。[表情:委屈]",
+      "谁还没几个 emo 的晚上。允许自己丧一天，然后翻篇，你值得更好的。[表情:破防]"
+    ]},
+    { k: ["天气", "下雨", "降温", "好热", "好冷", "太阳", "刮风"], a: [
+      "这天气是真的离谱，出门五分钟汗流浃背。记得带水、涂防晒，能不出门就不出门。[表情:无语]",
+      "降温了就赶紧加衣服，别硬扛。换季最容易感冒，喝点热的暖暖。[表情:加油]"
+    ]},
+    { k: ["工资", "发工资", "穷", "没钱", "花呗", "房租", "存钱", "余额"], a: [
+      "工资到手还没捂热就没了吧。记个账看看钱去哪了，一般都会发现全是外卖。[表情:无语]",
+      "存钱主打一个先存后花：工资一到先转一笔到另一张卡，剩下的随便花。[表情:点赞]"
+    ]},
+    { k: ["游戏", "开黑", "上分", "输了", "打野", "排位", "连跪"], a: [
+      "连跪就先下号歇会儿，匹配机制纯纯的电子血压计。睡一觉，明天又是好汉。[表情:破防]",
+      "来啊，不过我最近手感稀烂，别嫌我菜。活着才有输出，怂一点不丢人。[表情:狗头]"
+    ]},
+    { k: ["考试", "复习", "学习", "作业", "论文", "六级", "考研", "挂科"], a: [
+      "先抓重点题型，会的全拿下，剩下的听天由命。能背一点是一点，万一考到了呢。[表情:加油]",
+      "改五遍已经很能卷了。把意见拆成一条条对着改，比瞎琢磨强。肝完记得早点睡。"
+    ]},
+    { k: ["猫", "狗", "宠物", "主子", "哈基米"], a: [
+      "猫主子手欠是刻在 DNA 里的，水杯换成带盖的就好。它一脸无辜，你那叫气到想笑。[表情:笑死]",
+      "狗子拆家先别气，多遛遛消耗精力，再买点耐咬的玩具。哈基米还是很可爱的。[表情:委屈]"
+    ]},
+    { k: ["晚安", "睡觉", "好困", "困", "睡了", "去睡"], a: [
+      "晚安，早点睡。熬夜一时爽，第二天起床火葬场。[表情:晚安]",
+      "快去睡，把手机放远点。好梦，明天见。[表情:晚安]"
+    ]},
+    { k: ["谢谢", "感谢", "多谢", "爱你", "辛苦了"], a: [
+      "不客气，能帮上忙就好，有事随时喊我。[表情:点赞]",
+      "客气啥，咱谁跟谁。[表情:狗头]"
+    ]},
+    { k: ["你好", "在吗", "嗨", "hi", "hello", "哈喽", "在不在"], a: [
+      "在的，随便聊。今天过得咋样？[表情:狗头]",
+      "在呢在呢，想聊点啥？[表情:点赞]"
+    ]},
+    { k: ["吃什么", "吃啥", "吃点啥", "吃点什么", "外卖", "午饭", "晚饭", "夜宵", "火锅", "奶茶", "饿了", "干饭", "吃饭"], a: [
+      "世纪难题。打开外卖软件划十分钟，最后点了楼下的黄焖鸡，是不是你本人。[表情:笑死]",
+      "饿了就吃，别跟自己的胃过不去。深夜烧烤有魔力，实在想吃就来两串，明天多走两步。[表情:吃瓜]"
+    ]},
+    { k: ["健身", "跑步", "运动", "马拉松", "锻炼", "减肥餐"], a: [
+      "可以啊，动起来就赢了一半。跑完记得拉伸，别一下子加量太猛，循序渐进。[表情:加油]"
+    ]},
+    { k: ["感冒", "生病", "喉咙痛", "发烧", "头疼", "咳嗽", "不舒服"], a: [
+      "多喝温水，别吃辣的和冰的，早点休息。一直不好记得去看医生，别硬扛。[表情:委屈]"
+    ]},
+    { k: ["购物", "双十一", "剁手", "想买", "下单", "好贵", "种草"], a: [
+      "先放购物车冷静三天，三天后还想要再买。亲测有效，省一半。[表情:狗头]"
+    ]},
+    { k: ["旅游", "出去玩", "旅行", "出游", "度假", "机票"], a: [
+      "说走就走！想晒太阳就去海边或者云南，记得带墨镜。别把行程排太满，松弛一点才叫度假。[表情:点赞]"
+    ]},
+    { k: ["社恐", "聚会", "团建", "KTV", "同学聚会", "相亲", "社交"], a: [
+      "社恐的生存指南：点几首熟歌，吃果盘，鼓掌拍照。实在不想去就找个借口，别勉强自己。[表情:狗头]"
+    ]},
+    { k: ["辞职", "不干了", "想辞职", "心态崩"], a: [
+      "先深呼吸。想辞职很正常，但别在情绪上头时做决定，睡一觉明天再想；先请假歇一天也行。[表情:加油]"
+    ]},
+    { k: ["熬夜", "晚睡", "手机"], a: [
+      "把手机扔到够不着的地方，设个闹钟。熬夜一时爽，起床火葬场，今晚试试早点睡。[表情:晚安]"
+    ]}
+  ];
+
+  RULES.push({ k: ["哈哈", "笑死", "好笑", "搞笑", "绷不住", "笑不活"], a: [
+    "笑死，有什么好事快分享出来让我也乐呵乐呵。[表情:笑死]",
+    "哈哈哈哈哈你笑得我更好奇了，展开说说。[表情:吃瓜]"
+  ]});
+
+  function matchRule(q) {
+    var best = null, bestN = 0;
+    for (var i = 0; i < RULES.length; i++) {
+      var n = 0;
+      for (var j = 0; j < RULES[i].k.length; j++) if (q.indexOf(RULES[i].k[j]) !== -1) n += RULES[i].k[j].length;
+      if (n > bestN) { bestN = n; best = RULES[i]; }
+    }
+    return bestN ? best : null;
+  }
+
+  function replyTo(q) {
+    q = String(q || "");
+    var r = matchRule(q);
+    if (r) return r.a[Math.floor(Math.random() * r.a.length)];
+    var hit = retrieve(q);
+    if (hit) return hit.a;
+    return FALLBACK[Math.floor(Math.random() * FALLBACK.length)];
+  }
+
+  root.MemeEngine = {
+    data: DATA, stickers: STK, bigrams: bigrams, retrieve: retrieve, matchRule: matchRule,
+    replyTo: replyTo, splitStickers: splitStickers, FALLBACK: FALLBACK
+  };
+})(typeof window !== "undefined" ? window : globalThis);
+</script>
+
+<!-- ===== 界面 ===== -->
+<script id="ui">
+(function () {
+  var E = window.MemeEngine;
+  var msgs = document.getElementById("msgs");
+  var form = document.getElementById("form");
+  var input = document.getElementById("input");
+  var send = document.getElementById("send");
+  var chips = document.getElementById("chips");
+  var wall = document.getElementById("wall");
+  var busy = false;
+
+  function el(tag, cls, txt) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt != null) e.textContent = txt;
+    return e;
+  }
+
+  function addMsg(role, text) {
+    var wrap = el("div", "msg " + role);
+    var bub = el("div", "bubble");
+    if (role === "user") {
+      bub.appendChild(el("span", "txt", text));
+    } else {
+      E.splitStickers(text).forEach(function (p) {
+        if (p.t === "text") {
+          var t = p.v.trim();
+          if (t) bub.appendChild(el("span", "txt", t));
+        } else {
+          var img = document.createElement("img");
+          img.className = "stk"; img.alt = "表情包：" + p.v.name; img.loading = "lazy";
+          img.src = "stickers/" + p.v.id + ".jpg";
+          bub.appendChild(img);
+          var cap = el("span", "stk-cap");
+          cap.appendChild(document.createTextNode("表情包 · "));
+          cap.appendChild(el("b", null, p.v.name));
+          bub.appendChild(cap);
+        }
+      });
+    }
+    wrap.appendChild(bub);
+    msgs.appendChild(wrap);
+    msgs.scrollTop = msgs.scrollHeight;
+    return wrap;
+  }
+
+  function ask(q) {
+    q = (q || "").trim();
+    if (!q || busy) return;
+    busy = true; send.disabled = true;
+    addMsg("user", q);
+    input.value = "";
+    var typing = addMsg("assistant", "对方正在输入…");
+    typing.classList.add("typing");
+    setTimeout(function () {
+      typing.remove();
+      addMsg("assistant", E.replyTo(q));
+      busy = false; send.disabled = false; input.focus();
+    }, 420 + Math.random() * 380);
+  }
+
+  form.addEventListener("submit", function (e) { e.preventDefault(); ask(input.value); });
+
+  var CHIPS = ["今天加班到十点，人已经麻了", "我又胖了三斤，好难过", "周末不知道干嘛，给点建议", "室友半夜打游戏太吵了", "面试官问我有什么缺点"];
+  CHIPS.forEach(function (c) {
+    var b = el("button", "chip", c); b.type = "button";
+    b.addEventListener("click", function () { ask(c); });
+    chips.appendChild(b);
+  });
+
+  E.data.stickers.forEach(function (s) {
+    var f = el("figure");
+    var img = document.createElement("img");
+    img.src = "stickers/" + s.id + ".jpg"; img.alt = s.name; img.loading = "lazy";
+    var cap = el("figcaption");
+    cap.appendChild(el("b", null, s.name));
+    cap.appendChild(document.createTextNode(s.desc));
+    f.appendChild(img); f.appendChild(cap);
+    wall.appendChild(f);
+  });
+
+  addMsg("assistant", "在的，随便聊。加班、减肥、周末怎么过、室友太吵……说一句试试？[表情:狗头]");
+})();
+</script>
+</body>
+</html>

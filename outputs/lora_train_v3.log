@@ -1,0 +1,15 @@
+HTTP Error 429 thrown while requesting GET https://hf-mirror.com/api/models/Qwen/Qwen2.5-0.5B-Instruct/tree/main/additional_chat_templates
+Rate limited. Waiting 75.0s before retry [Retry 1/5].
+You have used a large amount of egress over the last 30 days. To protect our platform health, once you reach your account's max quota, your downloads will be throttled or blocked. If you regularly need more, you may consider upgrading your current user or organization plan to benefit from higher allowances.
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 8442.99it/s]
+trainable params: 8,798,208 || all params: 502,830,976 || trainable%: 1.7497
+ep 1/3 | step 20/180 | loss 3.679 | lr 1.00e-04 | 93s
+ep 1/3 | step 40/180 | loss 3.212 | lr 9.57e-05 | 190s
+ep 1/3 | step 60/180 | loss 2.873 | lr 8.51e-05 | 281s
+ep 1/3 | step 80/180 | loss 4.180 | lr 6.96e-05 | 397s
+ep 1/3 | step 100/180 | loss 2.746 | lr 5.16e-05 | 523s
+ep 1/3 | step 120/180 | loss 1.741 | lr 3.37e-05 | 648s
+ep 1/3 | step 140/180 | loss 2.923 | lr 1.86e-05 | 758s
+ep 1/3 | step 160/180 | loss 3.153 | lr 8.53e-06 | 857s
+ep 1/3 | step 180/180 | loss 1.912 | lr 5.00e-06 | 957s
+[saved] LoRA adapter → outputs/lora_adapter_v3

@@ -1,0 +1,52 @@
+{
+  "file": "outputs/sample_dialogues.txt",
+  "replies": 12,
+  "total_chars": 439,
+  "avg_chars_per_reply": 36.6,
+  "meme_hits": 10,
+  "meme_density_per_100_chars": 2.28,
+  "avg_memes_per_reply": 0.83,
+  "replies_with_meme_pct": 50.0,
+  "top10": [
+    [
+      "（认真脸）",
+      1
+    ],
+    [
+      "谁懂啊",
+      1
+    ],
+    [
+      "笑死",
+      1
+    ],
+    [
+      "麻了",
+      1
+    ],
+    [
+      "（叉腰）",
+      1
+    ],
+    [
+      "（bushi）",
+      1
+    ],
+    [
+      "打工人",
+      1
+    ],
+    [
+      "flag",
+      1
+    ],
+    [
+      "硬控",
+      1
+    ],
+    [
+      "破防",
+      1
+    ]
+  ]
+}

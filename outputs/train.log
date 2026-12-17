@@ -1,0 +1,35 @@
+[model] params=1.46M  vocab=1199  tokens=238761  steps=500
+step    0 | train 7.098 | val 7.068 | ppl  1174.3 | lr 4.00e-05 | 5s
+  ↳ saved best (7.068) → /home/user/Doubao/chats/38460854259810306/meme-ai/outputs/tiny_gpt.pt
+step   20 | train 5.704 | val 5.599 | ppl   270.1 | lr 8.40e-04 | 25s
+  ↳ saved best (5.599) → /home/user/Doubao/chats/38460854259810306/meme-ai/outputs/tiny_gpt.pt
+step   40 | train 4.724 | val 4.699 | ppl   109.9 | lr 1.64e-03 | 43s
+  ↳ saved best (4.699) → /home/user/Doubao/chats/38460854259810306/meme-ai/outputs/tiny_gpt.pt
+step   60 | train 3.962 | val 4.366 | ppl    78.7 | lr 2.00e-03 | 62s
+  ↳ saved best (4.366) → /home/user/Doubao/chats/38460854259810306/meme-ai/outputs/tiny_gpt.pt
+step   80 | train 3.474 | val 4.211 | ppl    67.4 | lr 1.98e-03 | 82s
+  ↳ saved best (4.211) → /home/user/Doubao/chats/38460854259810306/meme-ai/outputs/tiny_gpt.pt
+step  100 | train 3.069 | val 4.176 | ppl    65.1 | lr 1.95e-03 | 102s
+  ↳ saved best (4.176) → /home/user/Doubao/chats/38460854259810306/meme-ai/outputs/tiny_gpt.pt
+step  120 | train 2.791 | val 4.198 | ppl    66.6 | lr 1.89e-03 | 123s
+step  140 | train 2.588 | val 4.158 | ppl    64.0 | lr 1.83e-03 | 143s
+  ↳ saved best (4.158) → /home/user/Doubao/chats/38460854259810306/meme-ai/outputs/tiny_gpt.pt
+step  160 | train 2.277 | val 4.355 | ppl    77.9 | lr 1.75e-03 | 163s
+step  180 | train 2.061 | val 4.536 | ppl    93.3 | lr 1.65e-03 | 183s
+step  200 | train 1.923 | val 4.595 | ppl    99.0 | lr 1.55e-03 | 202s
+step  220 | train 1.580 | val 4.695 | ppl   109.4 | lr 1.44e-03 | 221s
+step  240 | train 1.475 | val 4.805 | ppl   122.1 | lr 1.32e-03 | 240s
+step  260 | train 1.325 | val 5.031 | ppl   153.1 | lr 1.19e-03 | 260s
+step  280 | train 1.184 | val 5.062 | ppl   157.9 | lr 1.07e-03 | 279s
+step  300 | train 1.001 | val 5.179 | ppl   177.5 | lr 9.44e-04 | 299s
+step  320 | train 0.881 | val 5.245 | ppl   189.5 | lr 8.22e-04 | 319s
+step  340 | train 0.931 | val 5.233 | ppl   187.3 | lr 7.05e-04 | 338s
+step  360 | train 0.784 | val 5.302 | ppl   200.8 | lr 5.97e-04 | 357s
+step  380 | train 0.780 | val 5.247 | ppl   190.0 | lr 4.98e-04 | 376s
+step  400 | train 0.734 | val 5.224 | ppl   185.6 | lr 4.11e-04 | 394s
+step  420 | train 0.715 | val 5.270 | ppl   194.4 | lr 3.37e-04 | 413s
+step  440 | train 0.721 | val 5.338 | ppl   208.1 | lr 2.78e-04 | 432s
+step  460 | train 0.629 | val 5.399 | ppl   221.2 | lr 2.35e-04 | 453s
+step  480 | train 0.647 | val 5.394 | ppl   220.2 | lr 2.09e-04 | 475s
+step  499 | train 0.589 | val 5.528 | ppl   251.6 | lr 2.00e-04 | 493s
+[done] best val loss 4.158, ppl 64.0, 用时 493s

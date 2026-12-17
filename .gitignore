@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.DS_Store
+
+# 合并后的完整模型（每个约 954MB），不入库；可用 finetune_lora.py --merge_only 或加载 adapter 得到
+outputs/qwen2.5-0.5b-meme*/
+
+# Android 中间产物（memeai.apk 本身入库，可直接下载）
+android-app/build/
+android-app/debug.keystore

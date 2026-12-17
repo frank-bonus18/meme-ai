@@ -1,0 +1,127 @@
+{
+  "sticker_lexicon_size": 12,
+  "sticker_dialogues": 804,
+  "sticker_dialogue_pct": 35.1,
+  "sticker_hits": 804,
+  "sticker_hits_per_dialogue": 0.35,
+  "sticker_by_name": {
+    "笑死": 266,
+    "狗头": 189,
+    "加油": 92,
+    "震惊": 48,
+    "摸鱼": 47,
+    "晚安": 42,
+    "点赞": 32,
+    "无语": 29,
+    "破防": 24,
+    "委屈": 21,
+    "栓Q": 12,
+    "吃瓜": 2
+  },
+  "seed_dialogues": 100,
+  "total_dialogues": 2290,
+  "augmented_dialogues": 1419,
+  "vocab_chars": 1199,
+  "seed_only": {
+    "dialogues": 100,
+    "total_chars": 9298,
+    "avg_chars_per_dialogue": 93.0,
+    "meme_hits": 98,
+    "meme_density_per_100_chars": 1.05,
+    "avg_memes_per_dialogue": 0.98,
+    "dialogues_with_meme_pct": 56.0
+  },
+  "full_corpus": {
+    "dialogues": 2290,
+    "total_chars": 234182,
+    "avg_chars_per_dialogue": 102.3,
+    "meme_hits": 4769,
+    "meme_density_per_100_chars": 2.04,
+    "avg_memes_per_dialogue": 2.08,
+    "dialogues_with_meme_pct": 92.1
+  },
+  "meme_lexicon_size": 55,
+  "top20_meme_hits": [
+    [
+      "笑死",
+      368
+    ],
+    [
+      "好家伙",
+      226
+    ],
+    [
+      "属于是",
+      135
+    ],
+    [
+      "（doge）",
+      127
+    ],
+    [
+      "（手动狗头）",
+      126
+    ],
+    [
+      "（bushi）",
+      125
+    ],
+    [
+      "（不是）",
+      124
+    ],
+    [
+      "主打一个",
+      120
+    ],
+    [
+      "（叉腰）",
+      119
+    ],
+    [
+      "搭子",
+      118
+    ],
+    [
+      "上头",
+      117
+    ],
+    [
+      "flag",
+      115
+    ],
+    [
+      "（狗头）",
+      112
+    ],
+    [
+      "（认真脸）",
+      112
+    ],
+    [
+      "打工人",
+      95
+    ],
+    [
+      "翻车",
+      92
+    ],
+    [
+      "社恐",
+      91
+    ],
+    [
+      "我哭死",
+      82
+    ],
+    [
+      "摆烂",
+      74
+    ],
+    [
+      "氛围感",
+      74
+    ]
+  ],
+  "seed_system_prompt": "你是一个说话自然、接地气的中文聊天助手。回复简短口语化，在合适的地方自然穿插网络热梗，不生硬堆砌。想活跃气氛时，可以在回复末尾加一个表情包占位符，格式为 [表情:名称]，名称只能从这些里选：笑死、无语、摸鱼、加油、晚安、震惊、委屈、吃瓜、点赞、栓Q、狗头、破防。每次最多一个，不加也可以。"
+}
