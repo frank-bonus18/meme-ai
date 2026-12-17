@@ -384,32 +384,43 @@
     return e;
   }
 
+  function fillAssistant(bub, text) {
+    bub.innerHTML = "";
+    E.splitStickers(text).forEach(function (p) {
+      if (p.t === "text") {
+        var t = p.v.trim();
+        if (t) bub.appendChild(el("span", "txt", t));
+      } else {
+        var img = document.createElement("img");
+        img.className = "stk"; img.alt = "表情包：" + p.v.name; img.loading = "lazy";
+        img.src = "stickers/" + p.v.id + ".jpg";
+        bub.appendChild(img);
+        var cap = el("span", "stk-cap");
+        cap.appendChild(document.createTextNode("表情包 · "));
+        cap.appendChild(el("b", null, p.v.name));
+        bub.appendChild(cap);
+      }
+    });
+  }
+
   function addMsg(role, text) {
     var wrap = el("div", "msg " + role);
     var bub = el("div", "bubble");
     if (role === "user") {
       bub.appendChild(el("span", "txt", text));
     } else {
-      E.splitStickers(text).forEach(function (p) {
-        if (p.t === "text") {
-          var t = p.v.trim();
-          if (t) bub.appendChild(el("span", "txt", t));
-        } else {
-          var img = document.createElement("img");
-          img.className = "stk"; img.alt = "表情包：" + p.v.name; img.loading = "lazy";
-          img.src = "stickers/" + p.v.id + ".jpg";
-          bub.appendChild(img);
-          var cap = el("span", "stk-cap");
-          cap.appendChild(document.createTextNode("表情包 · "));
-          cap.appendChild(el("b", null, p.v.name));
-          bub.appendChild(cap);
-        }
-      });
+      fillAssistant(bub, text);
     }
     wrap.appendChild(bub);
     msgs.appendChild(wrap);
     msgs.scrollTop = msgs.scrollHeight;
     return wrap;
+  }
+
+  // 安卓 App 里注入了 window.AndroidModel（JNI 调 llama.cpp 跑真的 LoRA 模型）；
+  // 浏览器打开时没有这个对象，就走本地匹配。
+  function nativeReady() {
+    try { return !!(window.AndroidModel && window.AndroidModel.ready()); } catch (e) { return false; }
   }
 
   function ask(q) {
@@ -420,11 +431,44 @@
     input.value = "";
     var typing = addMsg("assistant", "对方正在输入…");
     typing.classList.add("typing");
-    setTimeout(function () {
-      typing.remove();
-      addMsg("assistant", E.replyTo(q));
-      busy = false; send.disabled = false; input.focus();
-    }, 420 + Math.random() * 380);
+    var bub = typing.querySelector(".bubble");
+    var raw = "", raf = 0, finished = false;
+
+    function paint() {
+      raf = 0;
+      fillAssistant(bub, raw || "…");
+      msgs.scrollTop = msgs.scrollHeight;
+    }
+    window.__memeChunk = function (piece) {
+      if (finished) return;
+      if (!raw) typing.classList.remove("typing");
+      raw += piece;
+      if (!raf) raf = requestAnimationFrame(paint);
+    };
+    function done(ok) {
+      if (finished) return;
+      finished = true;
+      if (raf) cancelAnimationFrame(raf);
+      typing.classList.remove("typing");
+      if (raw) fillAssistant(bub, raw);
+      if (!ok) addMsg("assistant", E.replyTo(q));   // 模型出错就退回本地匹配
+      else if (!raw) fillAssistant(bub, "……");
+      busy = false; send.disabled = false;
+      window.__memeChunk = window.__memeDone = window.__memeError = null;
+      input.focus();
+    }
+    window.__memeDone = function () { done(true); };
+    window.__memeError = function () { done(false); };
+
+    if (nativeReady()) {
+      AndroidModel.start(q);   // 真模型：异步流式回调 __memeChunk / __memeDone
+    } else {
+      setTimeout(function () {
+        typing.remove();
+        addMsg("assistant", E.replyTo(q));
+        busy = false; send.disabled = false; input.focus();
+      }, 420 + Math.random() * 380);
+    }
   }
 
   form.addEventListener("submit", function (e) { e.preventDefault(); ask(input.value); });

@@ -55,6 +55,11 @@ def main():
         (target / "stickers").mkdir(exist_ok=True)
         for s in stickers:
             shutil.copyfile(ROOT / s["file"], target / "stickers" / f"{s['id']}.jpg")
+    # 安卓 App 用：系统提示词单独落一个文件，MainActivity 读出来传给 native（和训练时一字不差）
+    with (DATA / "sft.jsonl").open(encoding="utf-8") as f:
+        sys_prompt = json.loads(f.readline())["messages"][0]["content"]
+    (ANDROID_WWW / "system_prompt.txt").write_text(sys_prompt, encoding="utf-8")
+
     print(f"dialogs={len(dialogs)} stickers={len(stickers)} html={len(html)/1024:.0f}KB")
 
 

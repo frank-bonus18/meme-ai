@@ -237,25 +237,46 @@ python3 finetune_lora.py --max_samples 700 --max_steps 350 --batch 1 --grad_accu
 - **0.5B 底座 + 单条批大小扛不住久训**：350 步后 loss 降到 0.30，明显过拟合，回复开始答非所问、句尾滥用"（狗头）"；120 步的轻量版保住了"能正常说话"，但梗偏少，收尾偶尔跑偏。
 - 想"正常说话"和"大量热梗"兼得：换 Qwen2.5-1.5B-Instruct / 7B-Instruct，把 `--epochs 3` 跑满并早停，脚本和 `data/sft.jsonl` 一行都不用改（8G 显存跑 0.5B 绰绰有余，1.5B 用 `--grad_checkpoint`）。
 
-## 6. 在线体验 & 安卓 App
+## 6. 安卓 App（真模型离线运行）& 在线体验
 
-- **网页版（GitHub Pages）**：https://frank-bonus18.github.io/meme-ai/ —— 纯静态单页，语料索引（2290 段对话）和 12 张表情包都内联在 `docs/index.html` 里（约 420KB），不需要后端。
-- **安卓 App**：`android-app/memeai.apk`（约 720KB，minSdk 23 / targetSdk 34，包名 `com.memeai.app`，应用名「热梗AI」）。离线 WebView 壳，内置同一份页面，断网也能聊；不申请任何权限。
+**安卓 App 「热梗AI」v2.0（真模型版）**
 
-> 说明：网页和 App 里的对话是**本地匹配**（意图关键词 + 语料字面检索 + 兜底句），不是跑 0.5B 模型——浏览器/手机装不下模型权重。回答文本和 `[表情:名称]` 占位符都来自训练语料，渲染时按 `stickers.json` 换成真正的表情包图片。要体验真模型：按第 4 节 `finetune_lora.py --chat`，或加载 `outputs/lora_adapter_v3` + Qwen2.5-0.5B-Instruct。
+- 安装包约 383MB，`arm64-v8a`，minSdk 23（Android 6.0+），targetSdk 34，包名 `com.memeai.app`。
+- 下载：https://github.com/frank-bonus18/meme-ai/releases/download/v2.0/memeai.apk （>100MB，放不进 git，所以走 Release；仓库里不存 APK）
+- 首次启动会把模型释放到应用私有目录（显示进度条），然后加载模型（几秒）；之后**完全离线**，不申请任何权限。
+- 推理：**llama.cpp（JNI）+ `Qwen2.5-0.5B-Instruct + lora_adapter_v3` 合并后量化的 Q4_K_M GGUF（398MB）**，就在 APK 的 `assets/models/qwen-meme-v3-q4km.gguf` 里。
+- 界面：WebView 加载 `assets/www/index.html`（和网页版同一份），通过 `window.AndroidModel`（`@JavascriptInterface`）把输入交给 native，token 逐个流式回传 `window.__memeChunk`；`[表情:名称]` 占位符照旧由 JS 渲染成表情包图片。
+- 生成参数：`n_ctx=4096`、`max_tokens=120`、`temp=0.75`、`top_p=0.9`、线程数 `min(4, CPU 核数)`；支持多轮（历史存在 native 的 Session 里，超长时丢最早的历史）。
+- 模型加载失败时自动退回「本地匹配」模式（和网页版一样），不会白屏。
+- 已知限制：只带 arm64-v8a；0.5B 在手机 CPU 上大约每秒几个到十几个字；质量与电脑上 `finetune_lora.py --chat` 一致，偶尔答偏/复读。
 
-### 这两个东西是怎么来的
+**网页版（GitHub Pages）**：https://frank-bonus18.github.io/meme-ai/ —— 纯静态单页，浏览器里装不下 0.5B 模型，所以网页版是**本地匹配**（意图关键词 + 语料字面检索 + 兜底句），回答文本和 `[表情:名称]` 都来自训练语料。
+
+### 重新构建
 
 ```bash
-python3 build_web.py            # 语料 + 表情包内联进 web/template.html
-                                # → 生成 docs/index.html（Pages 源）和 android-app/assets/www/index.html
-cd android-app && ./build.sh    # aapt2 → javac → d8 → zipalign → apksigner（需 JDK17 + Android SDK）
-                                # → 生成 android-app/memeai.apk
+# 0) 网页产物（Pages + App 的 assets/www）
+python3 build_web.py
+
+# 1) 合并模型 → GGUF f16 → Q4_K_M（需要 llama.cpp 的 convert_hf_to_gguf.py 和 llama-quantize）
+git clone --depth 1 https://github.com/ggml-org/llama.cpp /tmp/llama.cpp    # 本次用的是 commit bc1e56f
+python3 /tmp/llama.cpp/convert_hf_to_gguf.py outputs/qwen2.5-0.5b-meme-v3 --outfile /tmp/meme-v3-f16.gguf --outtype f16
+/tmp/llama.cpp/build-host/bin/llama-quantize /tmp/meme-v3-f16.gguf android-app/assets/models/qwen-meme-v3-q4km.gguf Q4_K_M
+
+# 2) native 库 libmemeai.so（NDK r26d，arm64-v8a；源码在 android-app/jni/）
+cmake -S android-app/jni -B /tmp/llama-android -G Ninja \
+  -DCMAKE_TOOLCHAIN_FILE=$ANDROID_SDK/ndk/26.3.11579264/build/cmake/android.toolchain.cmake \
+  -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-23 -DCMAKE_BUILD_TYPE=Release -DLLAMA_DIR=/tmp/llama.cpp
+ninja -C /tmp/llama-android memeai && cp /tmp/llama-android/libmemeai.so android-app/lib/arm64-v8a/
+# 仓库已带打好的 libmemeai.so（7MB，已 strip），只改 Java/网页不用重编 native
+
+# 3) 打 APK
+cd android-app && ./build.sh      # → android-app/memeai.apk
 ```
 
-- `web/template.html`：页面源文件（改样式/改文案改这里，再跑 `build_web.py`）。
-- `build_web.py`：构建脚本，同时把 12 张表情包从 `data/stickers/` 拷到 `docs/stickers/` 和 `android-app/assets/www/stickers/`。
-- `android-app/build.sh`：不依赖 Gradle 的手动打包脚本；`ANDROID_SDK` / `JDK17_HOME` 可用环境变量覆盖。
+- `android-app/jni/memeai_jni.cpp`：`nativeLoad / nativeReset / nativeBegin / nativeNext / nativeEnd`，一个 Session 持有模型、上下文、对话历史和采样器；只把完整的 UTF-8 字符吐给 Java（BPE 会把一个汉字拆成多个 token）。
+- `android-app/src/com/memeai/app/MainActivity.java`：加载页 + WebView + JS 桥；`LlamaBridge.java` 是 native 方法的 Java 门面。
+- 验证方式：同一份 GGUF 用 `llama-completion`（同一 commit 的 llama.cpp）配合训练时的 system prompt 实测，能正常输出带梗 + `[表情:xx]` 的回复；**本机没有安卓真机/模拟器，App 端未做真机实测**，如遇闪退请把 `adb logcat -s MemeAI` 的日志发出来。
 
 ## 7. 局限与注意事项
 

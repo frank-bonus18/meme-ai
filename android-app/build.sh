@@ -24,7 +24,7 @@ mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex"
 echo "[1/6] 编译资源"
 "$BT/aapt2" compile --dir res -o "$OUT/res.zip"
 
-echo "[2/6] 链接资源 + 生成 R.java（同时把 assets/ 打进包里）"
+echo "[2/6] 链接资源 + 生成 R.java（同时把 assets/ 打进包里；gguf 不压缩）"
 "$BT/aapt2" link \
   -o "$OUT/app.unsigned.apk" \
   -I "$PLATFORM" \
@@ -32,21 +32,30 @@ echo "[2/6] 链接资源 + 生成 R.java（同时把 assets/ 打进包里）"
   -R "$OUT/res.zip" \
   --java "$OUT/gen" \
   -A assets \
+  -0 gguf \
   --auto-add-overlay
 
 echo "[3/6] 编译 Java"
 find src "$OUT/gen" -name '*.java' > "$OUT/sources.txt"
 javac -nowarn -source 8 -target 8 -XDignore.symbol.file -encoding UTF-8 \
   -bootclasspath "$PLATFORM" \
-  -d "$OUT/classes" @"$OUT/sources.txt" 2>&1 | grep -v 'bootstrap class path' || true
+  -d "$OUT/classes" @"$OUT/sources.txt"
 
 echo "[4/6] 转 dex"
 find "$OUT/classes" -name '*.class' > "$OUT/classes.txt"
 "$BT/d8" --lib "$PLATFORM" --min-api 23 --output "$OUT/dex" @"$OUT/classes.txt"
 
-echo "[5/6] 合并 dex 进 APK"
+echo "[5/6] 合并 dex + native 库进 APK"
 cp "$OUT/app.unsigned.apk" "$OUT/app.merged.apk"
 (cd "$OUT/dex" && zip -q -X ../app.merged.apk classes.dex)
+if [ -f lib/arm64-v8a/libmemeai.so ]; then
+  zip -q -r -X "$OUT/app.merged.apk" lib   # 里面是 lib/arm64-v8a/libmemeai.so（llama.cpp + JNI）
+else
+  echo "⚠️  没有 lib/arm64-v8a/libmemeai.so，App 会退回本地匹配模式（不跑真模型）"
+fi
+if [ ! -f assets/models/qwen-meme-v3-q4km.gguf ]; then
+  echo "⚠️  没有 assets/models/qwen-meme-v3-q4km.gguf，同上"
+fi
 
 echo "[6/6] 对齐 + 签名"
 "$BT/zipalign" -f -p 4 "$OUT/app.merged.apk" "$OUT/app.aligned.apk"
