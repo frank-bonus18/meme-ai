@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0c10">
-<meta name="description" content="热梗 AI：语料里掺了大量网络热梗的聊天助手演示，会自然带梗，还会主动发表情包。">
+<meta name="description" content="热梗 AI：语料里掺了大量网络热梗的聊天助手，会自然带梗，还会主动发表情包。">
 <title>热梗 AI · 会发表情包的聊天搭子</title>
 <style>
   :root{
@@ -13,89 +13,112 @@
     --bubble-ai:#1b1f2b; --radius:16px;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);
     font-family:"PingFang SC","Noto Sans SC","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
     font-size:15px;line-height:1.6}
-  body{background:radial-gradient(1200px 500px at 50% -120px,#2a1a12 0%,rgba(11,12,16,0) 60%),var(--bg);
-    background-attachment:fixed;padding-bottom:40px}
+  body{display:flex;flex-direction:column;
+    background:radial-gradient(900px 420px at 50% -140px,#2a1a12 0%,rgba(11,12,16,0) 62%),var(--bg)}
   a{color:var(--accent)}
-  .wrap{max-width:760px;margin:0 auto;padding:0 14px}
+  button{font-family:inherit}
 
-  /* ===== 顶栏（sticky） ===== */
-  header.top{position:sticky;top:0;z-index:20;backdrop-filter:blur(12px);
-    background:rgba(11,12,16,.82);border-bottom:1px solid var(--line)}
-  .top-in{max-width:760px;margin:0 auto;padding:10px 14px;display:flex;align-items:center;gap:10px}
-  .logo{width:36px;height:36px;border-radius:11px;flex:none;display:grid;place-items:center;
-    background:linear-gradient(135deg,var(--accent),var(--accent2));color:#1a0d05;font-weight:800;font-size:19px}
+  /* ===== 顶栏 ===== */
+  header.top{flex:none;z-index:20;background:rgba(11,12,16,.86);border-bottom:1px solid var(--line);
+    padding-top:env(safe-area-inset-top)}
+  .top-in{max-width:760px;margin:0 auto;padding:9px 14px;display:flex;align-items:center;gap:10px}
+  .logo{width:34px;height:34px;border-radius:10px;flex:none;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));color:#1a0d05;font-weight:800;font-size:18px}
   .brand-txt span{display:block}
-  .brand-txt .t{font-weight:700;font-size:16px;letter-spacing:.5px}
-  .brand-txt .s{font-size:12px;color:var(--muted);line-height:1.2}
-  .gh{margin-left:auto;font-size:12.5px;color:var(--muted);text-decoration:none;border:1px solid var(--line);
-    padding:5px 10px;border-radius:999px;white-space:nowrap}
-  .gh:hover{color:var(--text);border-color:#3a3f52}
+  .brand-txt .t{font-weight:700;font-size:16px;letter-spacing:.5px;line-height:1.3}
+  .brand-txt .s{font-size:11.5px;color:var(--muted);line-height:1.3}
+  .hbtn{margin-left:auto;flex:none;font-size:13px;color:var(--muted);background:transparent;
+    border:1px solid var(--line);padding:5px 12px;border-radius:999px;white-space:nowrap;cursor:pointer}
+  .hbtn:active{color:var(--text);border-color:#3a3f52}
 
-  /* ===== 聊天卡片 ===== */
-  .chat{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:20px;overflow:hidden;
-    display:flex;flex-direction:column;box-shadow:0 18px 50px rgba(0,0,0,.35)}
-  .chat-head{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);
-    font-size:12.5px;color:var(--muted);flex-wrap:wrap}
-  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;border:1px solid #3b2a1e;
+  /* ===== 聊天区：占满剩余高度，输入框贴底 ===== */
+  .stage{flex:1;min-height:0;display:flex;flex-direction:column;width:100%;max-width:760px;margin:0 auto;padding:0 10px}
+  .chat{flex:1;min-height:0;margin-top:8px;display:flex;flex-direction:column;background:var(--panel);
+    border:1px solid var(--line);border-bottom:none;border-radius:20px 20px 0 0;overflow:hidden}
+  .chat-head{flex:none;display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--line);
+    font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden}
+  .chat-head #mode-desc{overflow:hidden;text-overflow:ellipsis}
+  .pill{flex:none;display:inline-block;padding:1px 9px;border-radius:999px;font-size:11.5px;border:1px solid #3b2a1e;
     color:#ffb38f;background:#2a1a12}
-  .msgs{padding:14px;display:flex;flex-direction:column;gap:12px;height:min(52vh,420px);min-height:300px;
-    overflow-y:auto;scroll-behavior:smooth}
-  .msg{display:flex;gap:8px;align-items:flex-start;max-width:92%}
+  .msgs{flex:1;min-height:0;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:12px;
+    overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  .msg{display:flex;gap:8px;align-items:flex-start;max-width:88%}
   .msg.user{align-self:flex-end;flex-direction:row-reverse}
-  .ava{display:none}
-  .bubble{padding:9px 13px;border-radius:15px;background:var(--bubble-ai);border:1px solid var(--line);
-    white-space:pre-wrap;word-break:break-word;font-size:14.5px}
-  .msg.user .bubble{background:linear-gradient(135deg,#ff7a45,#ffb347);color:#1b0d05;border:none;font-weight:500}
+  .bubble{padding:9px 13px;border-radius:16px;border-bottom-left-radius:5px;background:var(--bubble-ai);
+    border:1px solid var(--line);white-space:pre-wrap;word-break:break-word;font-size:15px}
+  .msg.user .bubble{background:linear-gradient(135deg,#ff7a45,#ffb347);color:#1b0d05;border:none;
+    border-radius:16px;border-bottom-right-radius:5px;font-weight:500}
   .bubble .txt{display:block}
-  .bubble .stk{display:block;width:132px;height:132px;object-fit:contain;border-radius:12px;margin-top:8px;
-    background:#0f1117}
+  .bubble .stk{display:block;width:124px;height:124px;object-fit:contain;border-radius:12px;margin-top:8px;background:#0f1117}
   .bubble .stk-cap{display:block;font-size:11px;color:var(--muted);margin-top:2px}
   .bubble .stk-cap b{color:#ffb38f;font-weight:600}
   .msg.typing .bubble{color:var(--muted);font-style:italic}
 
-  .chips{display:flex;gap:8px;padding:0 14px 10px;flex-wrap:wrap}
-  .chip{border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:999px;
-    padding:6px 11px;font-size:12.5px;cursor:pointer}
+  /* 建议问题：横向一条，不换行，不挤占输入区 */
+  .chips{flex:none;display:flex;gap:8px;overflow-x:auto;padding:8px 12px 4px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none;white-space:nowrap;border:1px solid var(--line);background:var(--panel2);color:var(--text);
+    border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
   .chip:active{transform:scale(.97)}
-  .composer{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:#101219}
-  .composer input{flex:1;min-width:0;background:var(--panel2);border:1px solid var(--line);border-radius:12px;
-    color:var(--text);padding:10px 12px;font-size:15px;outline:none}
+
+  .composer{flex:none;display:flex;align-items:center;gap:8px;padding:8px 10px calc(10px + env(safe-area-inset-bottom));
+    background:#101219;border-top:1px solid var(--line)}
+  .composer input{flex:1;min-width:0;background:var(--panel2);border:1px solid var(--line);border-radius:13px;
+    color:var(--text);padding:10px 13px;font-size:15px;outline:none}
   .composer input:focus{border-color:#5a3a28}
-  .composer button{border:none;border-radius:12px;padding:0 18px;font-size:15px;font-weight:700;cursor:pointer;
+  .composer button{flex:none;border:none;border-radius:13px;padding:10px 18px;font-size:15px;font-weight:700;cursor:pointer;
     background:linear-gradient(135deg,var(--accent),var(--accent2));color:#1a0d05}
   .composer button:disabled{opacity:.5}
 
-  /* ===== 数据卡片 ===== */
-  h2{font-size:16px;margin:26px 0 10px;letter-spacing:.3px}
-  h2 small{font-weight:400;color:var(--muted);font-size:12.5px;margin-left:6px}
+  /* ===== 关于面板（底部弹出，可滚动） ===== */
+  .sheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center}
+  .sheet.open{display:flex}
+  .sheet-body{width:100%;max-width:760px;max-height:84vh;overflow-y:auto;background:var(--panel);
+    border:1px solid var(--line);border-bottom:none;border-radius:20px 20px 0 0;padding:12px 16px calc(22px + env(safe-area-inset-bottom));
+    -webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+  .sheet-head{position:sticky;top:-12px;background:var(--panel);display:flex;align-items:center;gap:8px;
+    padding:10px 0 8px;margin-top:-12px;z-index:2}
+  .sheet-head b{font-size:16px}
+  .sheet h2{font-size:15px;margin:18px 0 8px;letter-spacing:.3px}
+  .sheet h2:first-of-type{margin-top:8px}
+  .sheet h2 small{font-weight:400;color:var(--muted);font-size:12px;margin-left:6px}
   .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 10px 8px;text-align:center}
-  .card b{display:block;font-size:20px;line-height:1.25;background:linear-gradient(135deg,#ff9a6b,#ffc56e);
+  .card{background:var(--panel2);border:1px solid var(--line);border-radius:13px;padding:9px 8px 7px;text-align:center}
+  .card b{display:block;font-size:19px;line-height:1.3;background:linear-gradient(135deg,#ff9a6b,#ffc56e);
     -webkit-background-clip:text;background-clip:text;color:transparent}
-  .card span{display:block;font-size:11.5px;color:var(--muted);line-height:1.35}
-  .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
-  .panel p{margin:0 0 8px;color:#c9cedb}
-  .panel p:last-child{margin-bottom:0}
-  .panel ul{margin:6px 0 0;padding-left:18px;color:#c9cedb}
-  .panel li{margin:3px 0}
+  .card span{display:block;font-size:11px;color:var(--muted);line-height:1.35}
+  .panel2{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
   table{width:100%;border-collapse:collapse;font-size:12.5px}
-  th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+  th,td{padding:7px 5px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
   th{color:var(--muted);font-weight:500;white-space:nowrap}
   tr:last-child td{border-bottom:none}
   .ok{color:#7ee0a1}
+  .panel2 p{margin:0 0 6px;color:#c9cedb;font-size:13px}
+  .panel2 p:last-child{margin-bottom:0}
+  .panel2 ul{margin:0;padding-left:18px;color:#c9cedb;font-size:13px}
+  .panel2 li{margin:3px 0}
   .wall{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-  .wall figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px;text-align:center}
-  .wall img{width:100%;aspect-ratio:1/1;object-fit:contain;border-radius:10px;background:#0f1117;display:block}
-  .wall figcaption{display:block;font-size:11.5px;color:var(--muted);margin-top:4px}
-  .wall figcaption b{display:block;color:#ffb38f;font-weight:600;font-size:12px}
-  footer{margin-top:26px;color:var(--muted);font-size:12px;text-align:center;line-height:1.8}
+  .wall figure{margin:0;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:6px;text-align:center}
+  .wall img{width:100%;aspect-ratio:1/1;object-fit:contain;border-radius:9px;background:#0f1117;display:block}
+  .wall figcaption{display:block;font-size:11px;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wall figcaption b{display:block;color:#ffb38f;font-weight:600;font-size:11.5px}
+  .upd{margin-top:18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .upd button{border:1px solid #5a3a28;background:#2a1a12;color:#ffb38f;border-radius:999px;padding:7px 14px;
+    font-size:13px;cursor:pointer}
+  .upd span{font-size:12px;color:var(--muted);flex:1;min-width:160px}
+  footer{margin-top:16px;color:var(--muted);font-size:11.5px;text-align:center;line-height:1.8}
+
+  .toast{position:fixed;left:50%;bottom:92px;transform:translate(-50%,14px);opacity:0;transition:.22s;z-index:60;
+    background:#232738;border:1px solid var(--line);color:#fff;padding:8px 14px;border-radius:999px;font-size:13px;
+    pointer-events:none;max-width:82%;text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
   @media (max-width:520px){
     .cards{grid-template-columns:repeat(2,1fr)}
     .wall{grid-template-columns:repeat(3,1fr)}
-    .msgs{height:46vh}
+    .brand-txt .s{display:none}
   }
 </style>
 </head>
@@ -105,17 +128,15 @@
   <div class="top-in">
     <div class="logo">梗</div>
     <div class="brand-txt"><span class="t">热梗 AI</span><span class="s">会正常说话，也会发狗头</span></div>
-    <a class="gh" href="https://github.com/frank-bonus18/meme-ai" target="_blank" rel="noopener">GitHub ↗</a>
+    <button class="hbtn" id="btn-info" type="button">关于</button>
   </div>
 </header>
 
-<main class="wrap">
-
-  <!-- ===== 聊天 ===== -->
+<main class="stage">
   <section class="chat">
     <div class="chat-head">
-      <span class="pill">在线体验</span>
-      <span>回答来自 2290 段语料的本地检索，不是模型推理；梗和表情包都是真的</span>
+      <span class="pill" id="mode-pill">在线体验</span>
+      <span id="mode-desc">本地匹配 · 回答来自 2290 段训练语料</span>
     </div>
     <div class="msgs" id="msgs" aria-live="polite"></div>
     <div class="chips" id="chips"></div>
@@ -124,51 +145,60 @@
       <button type="submit" id="send">发送</button>
     </form>
   </section>
-
-  <!-- ===== 数据 ===== -->
-  <h2>语料里有什么<small>build_corpus.py 统计</small></h2>
-  <div class="cards">
-    <div class="card"><b>2,290</b><span>段对话</span></div>
-    <div class="card"><b>2.04</b><span>热梗 / 100 字</span></div>
-    <div class="card"><b>92.1%</b><span>对话含梗</span></div>
-    <div class="card"><b>12</b><span>表情包 · 35.1% 回答会发</span></div>
-  </div>
-
-  <h2>训练结果<small>同一批 6 个问题，同一 system prompt</small></h2>
-  <div class="panel">
-    <table>
-      <thead><tr><th>模型</th><th>热梗密度</th><th>含梗率</th><th>观感</th></tr></thead>
-      <tbody>
-        <tr><td>Qwen2.5-0.5B 原版</td><td>0.0</td><td>0%</td><td>通顺，但不带梗</td></tr>
-        <tr><td>LoRA v2 · 轻量版</td><td>0.80</td><td>33%</td><td>正常说话，偶尔带语气</td></tr>
-        <tr><td>LoRA · 重梗版 350 步</td><td>2.46</td><td>83%</td><td>句句带梗，开始跑题</td></tr>
-        <tr><td><b>LoRA v3 · 带表情包</b></td><td class="ok">2.76</td><td class="ok">100%</td><td>6 条里 2 条主动发了表情包</td></tr>
-      </tbody>
-    </table>
-    <p style="margin-top:10px;font-size:12.5px;color:var(--muted)">
-      密度单位：次 / 100 字。语料端基准 2.04。0.5B 底座小，带梗和答得准常常顾此失彼；完整对比见仓库 README。
-    </p>
-  </div>
-
-  <h2>怎么做的<small>三步</small></h2>
-  <div class="panel">
-    <ul>
-      <li><b>语料</b>：55 条热梗词典（释义 + 例句）+ 100 段手工对话，扩写成 2290 段、23.4 万字。</li>
-      <li><b>表情包</b>：模型只输出 <code>[表情:笑死]</code> 这样的短占位符，由代码换成真实图片链接，不让模型生成图。</li>
-      <li><b>训练</b>：① 1.46M 字符级小 GPT 从零训（验证链路）；② Qwen2.5-0.5B-Instruct 做 LoRA（真正能说话）。</li>
-    </ul>
-  </div>
-
-  <h2>表情包墙<small>模型能发的 12 个</small></h2>
-  <div class="wall" id="wall"></div>
-
-  <footer>
-    热梗 AI · 训练工程 <a href="https://github.com/frank-bonus18/meme-ai" target="_blank" rel="noopener">frank-bonus18/meme-ai</a><br>
-    表情包图片来自网络，仅作演示；正式使用请替换为有授权的素材
-  </footer>
 </main>
 
-<!-- ===== 引擎：纯数据 + 纯函数，不碰 DOM（方便单测） ===== -->
+<!-- ===== 关于（数据 / 训练结果 / 表情包墙） ===== -->
+<div class="sheet" id="sheet" role="dialog" aria-modal="true">
+  <div class="sheet-body">
+    <div class="sheet-head"><b>关于热梗 AI</b><button class="hbtn" id="sheet-close" type="button">关闭</button></div>
+
+    <h2>语料里有什么<small>build_corpus.py 统计</small></h2>
+    <div class="cards">
+      <div class="card"><b>2,290</b><span>段对话</span></div>
+      <div class="card"><b>2.04</b><span>热梗 / 100 字</span></div>
+      <div class="card"><b>92.1%</b><span>对话含梗</span></div>
+      <div class="card"><b>12</b><span>表情包 · 35.1% 回答会发</span></div>
+    </div>
+
+    <h2>训练结果<small>同一批 6 个问题，同一 system prompt</small></h2>
+    <div class="panel2">
+      <table>
+        <thead><tr><th>模型</th><th>热梗密度</th><th>含梗率</th><th>观感</th></tr></thead>
+        <tbody>
+          <tr><td>Qwen2.5-0.5B 原版</td><td>0.0</td><td>0%</td><td>通顺，但不带梗</td></tr>
+          <tr><td>LoRA v2 · 轻量版</td><td>0.80</td><td>33%</td><td>正常说话，偶尔带语气</td></tr>
+          <tr><td>LoRA · 重梗版 350 步</td><td>2.46</td><td>83%</td><td>句句带梗，开始跑题</td></tr>
+          <tr><td><b>LoRA v3 · 带表情包</b></td><td class="ok">2.76</td><td class="ok">100%</td><td>6 条里 2 条主动发了表情包</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:8px;font-size:12px;color:var(--muted)">密度单位：次 / 100 字。语料端基准 2.04。0.5B 底座小，带梗和答得准常常顾此失彼；完整对比见仓库 README。</p>
+    </div>
+
+    <h2>怎么做的<small>三步</small></h2>
+    <div class="panel2">
+      <ul>
+        <li><b>语料</b>：55 条热梗词典（释义 + 例句）+ 100 段手工对话，扩写成 2290 段、23.4 万字。</li>
+        <li><b>表情包</b>：模型只输出 <code>[表情:笑死]</code> 这样的短占位符，由代码换成真实图片，不让模型生成图。</li>
+        <li><b>训练</b>：① 1.46M 字符级小 GPT 从零训（验证链路）；② Qwen2.5-0.5B-Instruct 做 LoRA（真正能说话）。</li>
+      </ul>
+    </div>
+
+    <h2>表情包墙<small>模型能发的 12 个</small></h2>
+    <div class="wall" id="wall"></div>
+
+    <div class="upd">
+      <button id="btn-update" type="button" hidden>检查界面更新</button>
+      <span id="upd-note">App 里的界面支持热更新：以后改版点一下这个按钮就行，不用重装。</span>
+    </div>
+
+    <footer>
+      热梗 AI · 训练工程 <a href="https://github.com/frank-bonus18/meme-ai" target="_blank" rel="noopener">frank-bonus18/meme-ai</a><br>
+      表情包图片来自网络，仅作演示；正式使用请替换为有授权的素材
+    </footer>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
 <script id="engine">
 (function (root) {
   var DATA = /*__MEME_AI_DATA__*/null;
@@ -364,8 +394,6 @@
   };
 })(typeof window !== "undefined" ? window : globalThis);
 </script>
-
-<!-- ===== 界面 ===== -->
 <script id="ui">
 (function () {
   var E = window.MemeEngine;
@@ -375,13 +403,26 @@
   var send = document.getElementById("send");
   var chips = document.getElementById("chips");
   var wall = document.getElementById("wall");
+  var sheet = document.getElementById("sheet");
+  var toastEl = document.getElementById("toast");
   var busy = false;
+  var toastTimer = 0;
 
   function el(tag, cls, txt) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
     if (txt != null) e.textContent = txt;
     return e;
+  }
+
+  function scrollBottom() { msgs.scrollTop = msgs.scrollHeight; }
+
+  function toast(msg) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 2600);
   }
 
   function fillAssistant(bub, text) {
@@ -394,6 +435,7 @@
         var img = document.createElement("img");
         img.className = "stk"; img.alt = "表情包：" + p.v.name; img.loading = "lazy";
         img.src = "stickers/" + p.v.id + ".jpg";
+        img.onload = function () { setTimeout(scrollBottom, 0); };
         bub.appendChild(img);
         var cap = el("span", "stk-cap");
         cap.appendChild(document.createTextNode("表情包 · "));
@@ -413,7 +455,7 @@
     }
     wrap.appendChild(bub);
     msgs.appendChild(wrap);
-    msgs.scrollTop = msgs.scrollHeight;
+    scrollBottom();
     return wrap;
   }
 
@@ -437,7 +479,7 @@
     function paint() {
       raf = 0;
       fillAssistant(bub, raw || "…");
-      msgs.scrollTop = msgs.scrollHeight;
+      scrollBottom();
     }
     window.__memeChunk = function (piece) {
       if (finished) return;
@@ -453,9 +495,9 @@
       if (raw) fillAssistant(bub, raw);
       if (!ok) addMsg("assistant", E.replyTo(q));   // 模型出错就退回本地匹配
       else if (!raw) fillAssistant(bub, "……");
+      scrollBottom();
       busy = false; send.disabled = false;
       window.__memeChunk = window.__memeDone = window.__memeError = null;
-      input.focus();
     }
     window.__memeDone = function () { done(true); };
     window.__memeError = function () { done(false); };
@@ -466,7 +508,7 @@
       setTimeout(function () {
         typing.remove();
         addMsg("assistant", E.replyTo(q));
-        busy = false; send.disabled = false; input.focus();
+        busy = false; send.disabled = false;
       }, 420 + Math.random() * 380);
     }
   }
@@ -490,6 +532,25 @@
     f.appendChild(img); f.appendChild(cap);
     wall.appendChild(f);
   });
+
+  // “关于”面板
+  document.getElementById("btn-info").addEventListener("click", function () { sheet.classList.add("open"); });
+  document.getElementById("sheet-close").addEventListener("click", function () { sheet.classList.remove("open"); });
+  sheet.addEventListener("click", function (e) { if (e.target === sheet) sheet.classList.remove("open"); });
+
+  // App 环境：顶部状态文案 + 检查更新按钮 + 供 Java 调用的 toast
+  if (window.AndroidModel) {
+    document.getElementById("mode-pill").textContent = "真模型";
+    document.getElementById("mode-desc").textContent = "Qwen2.5-0.5B + 热梗 LoRA · 离线推理";
+    var upBtn = document.getElementById("btn-update");
+    upBtn.hidden = false;
+    upBtn.addEventListener("click", function () {
+      upBtn.disabled = true; toast("正在检查界面更新…");
+      try { AndroidModel.checkUpdate(); } catch (e) { upBtn.disabled = false; }
+    });
+    window.__memeUpdateDone = function (msg) { upBtn.disabled = false; toast(msg); };
+  }
+  window.__memeToast = toast;
 
   addMsg("assistant", "在的，随便聊。加班、减肥、周末怎么过、室友太吵……说一句试试？[表情:狗头]");
 })();

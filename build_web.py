@@ -17,6 +17,9 @@ WEB = ROOT / "web"
 DOCS = ROOT / "docs"
 ANDROID_WWW = ROOT / "android-app" / "assets" / "www"
 
+# 界面版本号：改了 template.html 就 +1，App 靠它判断要不要热更新
+UI_VERSION = 4
+
 
 def parse_corpus(text: str):
     dialogs = []
@@ -55,6 +58,11 @@ def main():
         (target / "stickers").mkdir(exist_ok=True)
         for s in stickers:
             shutil.copyfile(ROOT / s["file"], target / "stickers" / f"{s['id']}.jpg")
+    # 热更新清单：Pages 上的 /ui.json，App 启动时对比 version，大了就拉 files 里的文件
+    manifest = {"version": UI_VERSION, "files": ["index.html"]}
+    (DOCS / "ui.json").write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
+    (ANDROID_WWW / "ui.json").write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
+
     # 安卓 App 用：系统提示词单独落一个文件，MainActivity 读出来传给 native（和训练时一字不差）
     with (DATA / "sft.jsonl").open(encoding="utf-8") as f:
         sys_prompt = json.loads(f.readline())["messages"][0]["content"]

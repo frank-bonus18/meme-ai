@@ -2,6 +2,7 @@ package com.memeai.app;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
@@ -21,32 +22,41 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * 热梗AI：WebView 负责界面（复用 docs/index.html 的样式和表情包渲染），
- * 真正的模型推理在 native 层（llama.cpp 跑 Q4_K_M 的 Qwen2.5-0.5B + 热梗 LoRA）。
+ * 热梗AI v3.0 —— 瘦身壳包 + 界面热更新。
  *
- * 流程：首次启动把 assets/models/*.gguf 复制到 filesDir → nativeLoad 加载模型（几秒）
- *       → 注入 window.AndroidModel → 页面里聊天时流式回调 __memeChunk / __memeDone。
+ * 和 v2.0 的区别：
+ *   1. APK 里不再打包 398MB 的模型。老用户（装过 v2.0）升级时，模型已经在应用私有目录里，直接复用；
+ *      新用户首次启动时从 GitHub Release 下载一次（有进度条，存到 filesDir 的同一个文件名）。
+ *   2. 界面从 assets 解到 filesDir/www 加载；启动时 / 点“检查界面更新”时去 GitHub Pages 拉 ui.json，
+ *      远端版本号更大就下载 index.html 覆盖后 reload —— 以后改 UI 不用再发安装包。
+ *   3. 界面是新的 App 式布局（全屏聊天 + 底部输入框 + “关于”底部面板）。
  *
- * 注意：javac 用 android.jar 当 bootclasspath 时没有 LambdaMetafactory，
- *       所以这里全部用匿名内部类，不写 lambda / 方法引用。
+ * 依旧不写 lambda（bootclasspath=android.jar 时 javac 没有 LambdaMetafactory）。
  */
 public class MainActivity extends Activity {
 
     private static final String TAG = "MemeAI";
     private static final String BG = "#0b0c10";
-    private static final String ASSET_MODEL = "models/qwen-meme-v3-q4km.gguf";
-    private static final String SYS_PROMPT_ASSET = "www/system_prompt.txt";
+    private static final String MODEL_NAME = "qwen-meme-v3-q4km.gguf";
+    private static final String MODEL_URL = "https://github.com/frank-bonus18/meme-ai/releases/download/v3.0/qwen-meme-v3-q4km.gguf";
+    private static final String UI_BASE = "https://frank-bonus18.github.io/meme-ai/";
+    private static final String SYS_PROMPT_FILE = "system_prompt.txt";
     private static final int N_CTX = 4096;
     private static final int MAX_TOKENS = 120;
     private static final float TEMP = 0.75f;
@@ -57,6 +67,7 @@ public class MainActivity extends Activity {
     private LinearLayout loadingView;
     private TextView loadingText;
     private ProgressBar progressBar;
+    private SharedPreferences prefs;
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -64,10 +75,13 @@ public class MainActivity extends Activity {
 
     private LlamaBridge bridge;
     private volatile boolean modelReady = false;
+    private File wwwDir;
+    private boolean pageLoaded = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        prefs = getSharedPreferences("memeai", MODE_PRIVATE);
         int bg = Color.parseColor(BG);
         getWindow().setStatusBarColor(bg);
         getWindow().setNavigationBarColor(bg);
@@ -109,15 +123,295 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         setContentView(root);
-        web.loadUrl("file:///android_asset/www/index.html");
+        wwwDir = new File(getFilesDir(), "www");
 
         worker.execute(new Runnable() {
             @Override
             public void run() {
-                prepareModel();
+                bootstrap();
             }
         });
     }
+
+    private void bootstrap() {
+        // 1) 界面文件（assets/www → filesDir/www，之后可以被热更新覆盖）
+        try {
+            ensureWww();
+        } catch (Throwable t) {
+            Log.e(TAG, "ensureWww error", t);
+        }
+        // 2) 先把页面（先显示 bundled 的）挂上去，加载页盖在上面
+        final File index = new File(wwwDir, "index.html");
+        ui.post(new Runnable() {
+            @Override
+            public void run() {
+                if (web != null) {
+                    web.loadUrl("file://" + index.getAbsolutePath());
+                    pageLoaded = true;
+                }
+            }
+        });
+        // 3) 模型（复用已有的 / 从 asset 拷 / 联网下载一次）
+        boolean ok = prepareModel();
+        // 4) 关掉加载页
+        hideLoading();
+        // 5) 后台静默检查界面更新
+        checkUiUpdate(false);
+    }
+
+    // ---------- 界面文件 ----------
+
+    private int bundledUiVersion() {
+        try {
+            InputStream in = getAssets().open("www/ui.json");
+            ByteArrayOutputStream bos = new ByteArrayOutputStream();
+            byte[] buf = new byte[1024];
+            int n;
+            while ((n = in.read(buf)) > 0) bos.write(buf, 0, n);
+            in.close();
+            JSONObject j = new JSONObject(new String(bos.toByteArray(), "UTF-8"));
+            return j.optInt("version", 0);
+        } catch (Throwable t) {
+            return 0;
+        }
+    }
+
+    private void ensureWww() throws IOException {
+        int bundled = bundledUiVersion();
+        int cur = prefs.getInt("ui_version", 0);
+        File index = new File(wwwDir, "index.html");
+        if (!index.exists() || cur < bundled) {
+            copyAssetDir("www", wwwDir);
+            prefs.edit().putInt("ui_version", Math.max(cur, bundled)).apply();
+            Log.i(TAG, "www extracted, bundled version " + bundled);
+        }
+    }
+
+    private void copyAssetDir(String assetDir, File dstDir) throws IOException {
+        String[] names = getAssets().list(assetDir);
+        if (names == null) return;
+        if (!dstDir.exists() && !dstDir.mkdirs()) throw new IOException("mkdir failed: " + dstDir);
+        for (String name : names) {
+            String assetPath = assetDir + "/" + name;
+            File dst = new File(dstDir, name);
+            String[] sub = getAssets().list(assetPath);
+            if (sub != null && sub.length > 0) {
+                copyAssetDir(assetPath, dst);
+            } else {
+                InputStream in = getAssets().open(assetPath);
+                OutputStream out = new FileOutputStream(dst);
+                byte[] buf = new byte[1 << 16];
+                int n;
+                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                out.close();
+                in.close();
+            }
+        }
+    }
+
+    /**
+     * 热更新：去 Pages 拉 ui.json，version 比本地大就下载 files 里的文件覆盖 filesDir/www，
+     * 然后 reload 页面（如果是手动点的，顺便 toast 结果）。
+     */
+    private void checkUiUpdate(boolean manual) {
+        try {
+            int cur = prefs.getInt("ui_version", 0);
+            byte[] raw = httpGetBytes(UI_BASE + "ui.json?t=" + System.currentTimeMillis(), 15000);
+            JSONObject j = new JSONObject(new String(raw, "UTF-8"));
+            int ver = j.optInt("version", 0);
+            if (ver <= cur) {
+                if (manual) toast("界面已是最新（v" + cur + "）");
+                return;
+            }
+            JSONArray files = j.optJSONArray("files");
+            if (files == null || files.length() == 0) {
+                if (manual) toast("更新清单为空，跳过");
+                return;
+            }
+            if (manual) toast("发现新界面 v" + ver + "，正在更新…");
+            for (int i = 0; i < files.length(); i++) {
+                String rel = files.getString(i);
+                if (rel.contains("..") || rel.startsWith("/")) continue;   // 只允许相对路径
+                byte[] data = httpGetBytes(UI_BASE + rel + "?v=" + ver, 20000);
+                File dst = new File(wwwDir, rel);
+                File parent = dst.getParentFile();
+                if (parent != null && !parent.exists()) parent.mkdirs();
+                File tmp = new File(dst.getAbsolutePath() + ".new");
+                FileOutputStream fos = new FileOutputStream(tmp);
+                fos.write(data);
+                fos.close();
+                if (dst.exists() && !dst.delete()) throw new IOException("cannot replace " + rel);
+                if (!tmp.renameTo(dst)) throw new IOException("rename failed " + rel);
+            }
+            prefs.edit().putInt("ui_version", ver).apply();
+            Log.i(TAG, "ui updated to v" + ver);
+            toast("界面已更新到 v" + ver);
+            ui.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (web != null) web.reload();
+                }
+            }, 900);
+        } catch (Throwable t) {
+            Log.w(TAG, "checkUiUpdate failed: " + t);
+            if (manual) toast("检查更新失败：网络不可用或清单格式不对");
+        }
+    }
+
+    // ---------- 模型 ----------
+
+    /** @return 模型是否加载成功 */
+    private boolean prepareModel() {
+        try {
+            long t0 = System.currentTimeMillis();
+            File modelFile = new File(getFilesDir(), MODEL_NAME);
+            ensureModel(modelFile);
+            showLoading("正在加载本地模型…", 100);
+
+            File sysFile = new File(wwwDir, SYS_PROMPT_FILE);
+            String sysPrompt = readFileText(sysFile);
+            int threads = Math.max(2, Math.min(4, Runtime.getRuntime().availableProcessors()));
+            bridge = new LlamaBridge();
+            boolean ok = bridge.load(modelFile.getAbsolutePath(), sysPrompt, N_CTX, threads);
+            if (!ok) {
+                Log.e(TAG, "native load failed");
+                showLoading("模型加载失败，已退回本地匹配模式（仍可聊天）", -1);
+                sleepQuiet(1800);
+                return false;
+            }
+            modelReady = true;
+            Log.i(TAG, "model ready in " + (System.currentTimeMillis() - t0) + "ms");
+            return true;
+        } catch (Throwable t) {
+            Log.e(TAG, "prepareModel error: " + t);
+            showLoading("模型不可用：" + t.getMessage() + "，先退回本地匹配模式", -1);
+            sleepQuiet(2200);
+            return false;
+        }
+    }
+
+    private void ensureModel(File dst) throws IOException {
+        File stamp = new File(dst.getAbsolutePath() + ".ok");
+        if (dst.exists() && stamp.exists() && dst.length() > 1000000L) {
+            Log.i(TAG, "reuse existing model: " + dst.length() + " bytes");
+            return;
+        }
+        String asset = "models/" + MODEL_NAME;
+        boolean hasAsset = false;
+        try { hasAsset = assetExists(asset); } catch (Exception ignored) { }
+        if (hasAsset) {
+            showLoading("首次启动：正在释放模型文件…", 0);
+            copyAssetWithProgress(asset, dst);
+            stamp.createNewFile();
+            return;
+        }
+        downloadModel(dst);
+        stamp.createNewFile();
+    }
+
+    private boolean assetExists(String path) {
+        try {
+            InputStream in = getAssets().open(path);
+            in.close();
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private void copyAssetWithProgress(String asset, File dst) throws IOException {
+        long total = -1;
+        try { total = getAssets().openFd(asset).getLength(); } catch (Exception ignored) { }
+        InputStream in = getAssets().open(asset);
+        FileOutputStream out = new FileOutputStream(dst);
+        byte[] buf = new byte[1 << 16];
+        long copied = 0;
+        int lastPct = -1, n;
+        while ((n = in.read(buf)) > 0) {
+            out.write(buf, 0, n);
+            copied += n;
+            if (total > 0) {
+                int pct = (int) (copied * 100 / total);
+                if (pct != lastPct && pct % 2 == 0) {
+                    lastPct = pct;
+                    showLoading("首次启动：正在释放模型文件 " + pct + "%", pct);
+                }
+            }
+        }
+        out.close();
+        in.close();
+    }
+
+    private void downloadModel(File dst) throws IOException {
+        showLoading("首次使用：正在下载模型 0%（约 400MB，仅下载一次）", 0);
+        File tmp = new File(dst.getAbsolutePath() + ".part");
+        HttpURLConnection c = (HttpURLConnection) new URL(MODEL_URL).openConnection();
+        c.setConnectTimeout(20000);
+        c.setReadTimeout(30000);
+        c.setInstanceFollowRedirects(true);
+        c.setRequestProperty("User-Agent", "MemeAI-Android/3.0");
+        int code = c.getResponseCode();
+        if (code != 200) throw new IOException("HTTP " + code);
+        long total = c.getContentLengthLong();
+        InputStream in = c.getInputStream();
+        FileOutputStream out = new FileOutputStream(tmp);
+        byte[] buf = new byte[1 << 16];
+        long copied = 0;
+        int lastPct = -1, n;
+        while ((n = in.read(buf)) > 0) {
+            out.write(buf, 0, n);
+            copied += n;
+            if (total > 0) {
+                int pct = (int) (copied * 100 / total);
+                if (pct != lastPct && pct % 1 == 0) {
+                    lastPct = pct;
+                    showLoading("首次使用：正在下载模型 " + pct + "%（约 " + (total >> 20) + "MB，仅下载一次）", pct);
+                }
+            }
+        }
+        out.close();
+        in.close();
+        c.disconnect();
+        if (total > 0 && copied != total) throw new IOException("download incomplete " + copied + "/" + total);
+        if (dst.exists()) dst.delete();
+        if (!tmp.renameTo(dst)) throw new IOException("rename failed");
+        Log.i(TAG, "model downloaded " + copied + " bytes");
+    }
+
+    private byte[] httpGetBytes(String url, int timeoutMs) throws IOException {
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setConnectTimeout(timeoutMs);
+        c.setReadTimeout(timeoutMs);
+        c.setInstanceFollowRedirects(true);
+        c.setRequestProperty("User-Agent", "MemeAI-Android/3.0");
+        c.setRequestProperty("Cache-Control", "no-cache");
+        int code = c.getResponseCode();
+        if (code != 200) throw new IOException("HTTP " + code + " for " + url);
+        InputStream in = c.getInputStream();
+        ByteArrayOutputStream bos = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) > 0) bos.write(buf, 0, n);
+        in.close();
+        c.disconnect();
+        return bos.toByteArray();
+    }
+
+    private String readFileText(File f) throws IOException {
+        FileInputStream in = new FileInputStream(f);
+        ByteArrayOutputStream bos = new ByteArrayOutputStream();
+        byte[] buf = new byte[4096];
+        int n;
+        while ((n = in.read(buf)) > 0) bos.write(buf, 0, n);
+        in.close();
+        return new String(bos.toByteArray(), "UTF-8");
+    }
+
+    private static void sleepQuiet(long ms) {
+        try { Thread.sleep(ms); } catch (InterruptedException ignored) { }
+    }
+
+    // ---------- 加载页 ----------
 
     private void buildLoadingView() {
         loadingView = new LinearLayout(this);
@@ -169,13 +463,19 @@ public class MainActivity extends Activity {
         ui.post(new Runnable() {
             @Override
             public void run() {
-                if (loadingText != null) loadingText.setText(msg);
+                if (loadingText != null && msg != null) loadingText.setText(msg);
                 if (progressBar != null && progress >= 0) progressBar.setProgress(progress);
             }
         });
     }
 
     private void hideLoading() {
+        // 等页面加载完（最多 3 秒）再掀开加载页，避免闪一下空白
+        long waited = 0;
+        while (!pageLoaded && waited < 3000) {
+            sleepQuiet(50);
+            waited += 50;
+        }
         ui.post(new Runnable() {
             @Override
             public void run() {
@@ -190,84 +490,11 @@ public class MainActivity extends Activity {
         });
     }
 
-    // ---------- 模型准备 ----------
-
-    private void prepareModel() {
-        try {
-            long t0 = System.currentTimeMillis();
-            File modelFile = new File(getFilesDir(), "qwen-meme-v3-q4km.gguf");
-            copyAssetIfNeeded(ASSET_MODEL, modelFile);
-            showLoading("正在加载本地模型…", 100);
-
-            String sysPrompt = readAssetText(SYS_PROMPT_ASSET);
-            int threads = Math.max(2, Math.min(4, Runtime.getRuntime().availableProcessors()));
-            bridge = new LlamaBridge();
-            boolean ok = bridge.load(modelFile.getAbsolutePath(), sysPrompt, N_CTX, threads);
-            if (!ok) {
-                Log.e(TAG, "native load failed");
-                showLoading("模型加载失败，已退回本地匹配模式（仍可聊天）", -1);
-                ui.postDelayed(new Runnable() {
-                    @Override
-                    public void run() {
-                        hideLoading();
-                    }
-                }, 2000);
-                return;
-            }
-            modelReady = true;
-            Log.i(TAG, "model ready in " + (System.currentTimeMillis() - t0) + "ms");
-            hideLoading();
-        } catch (Throwable t) {
-            Log.e(TAG, "prepareModel error", t);
-            showLoading("模型加载失败：" + t.getMessage(), -1);
-            ui.postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    hideLoading();
-                }
-            }, 2500);
-        }
-    }
-
-    private void copyAssetIfNeeded(String asset, File dst) throws IOException {
-        File stamp = new File(dst.getAbsolutePath() + ".ok");
-        if (dst.exists() && stamp.exists() && dst.length() > 0) return;
-
-        long total = -1;
-        try { total = getAssets().openFd(asset).getLength(); } catch (Exception ignored) { }
-        long copied = 0;
-        int lastPct = -1;
-        byte[] buf = new byte[1 << 16];
-        try (InputStream in = getAssets().open(asset);
-             OutputStream out = new FileOutputStream(dst)) {
-            int n;
-            while ((n = in.read(buf)) > 0) {
-                out.write(buf, 0, n);
-                copied += n;
-                if (total > 0) {
-                    int pct = (int) (copied * 100 / total);
-                    if (pct != lastPct && pct % 2 == 0) {
-                        lastPct = pct;
-                        showLoading("首次启动：正在释放模型文件 " + pct + "%", pct);
-                    }
-                }
-            }
-        }
-        stamp.createNewFile();
-        Log.i(TAG, "copied model asset " + copied + " bytes");
-    }
-
-    private String readAssetText(String asset) throws IOException {
-        try (InputStream in = getAssets().open(asset)) {
-            java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
-            byte[] buf = new byte[4096];
-            int n;
-            while ((n = in.read(buf)) > 0) bos.write(buf, 0, n);
-            return new String(bos.toByteArray(), "UTF-8");
-        }
-    }
-
     // ---------- JS 桥 ----------
+
+    private void toast(final String msg) {
+        sendJs("window.__memeToast && window.__memeToast(" + JSONObject.quote(msg) + ")");
+    }
 
     private final class ModelApi {
         @JavascriptInterface
@@ -315,6 +542,16 @@ public class MainActivity extends Activity {
                     synchronized (genLock) {
                         if (bridge != null) bridge.reset();
                     }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void checkUpdate() {
+            worker.execute(new Runnable() {
+                @Override
+                public void run() {
+                    checkUiUpdate(true);
                 }
             });
         }
