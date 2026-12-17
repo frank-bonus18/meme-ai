@@ -239,7 +239,15 @@ python3 finetune_lora.py --max_samples 700 --max_steps 350 --batch 1 --grad_accu
 
 ## 6. 安卓 App（真模型离线运行）& 在线体验
 
-**安卓 App 「热梗AI」v2.0（真模型版）**
+**安卓 App 「热梗AI」v3.0（当前版：瘦身壳包 3.4MB + 界面热更新）**
+
+- 下载：https://github.com/frank-bonus18/meme-ai/releases/download/v3.0/memeai.apk （3.4MB）
+- **模型不再打进 APK**：装过 v2.0 的手机升级后直接复用应用目录里已有的 `filesDir/qwen-meme-v3-q4km.gguf`，0 下载；全新安装时首次启动自动从同一 Release 下载 `qwen-meme-v3-q4km.gguf`（398MB，只下一次，有进度条）。
+- **界面热更新**：`assets/www` 首次启动解到 `filesDir/www` 加载；每次启动去 `https://frank-bonus18.github.io/meme-ai/ui.json` 拉清单 `{"version":N,"files":["index.html"]}`，比本地 `ui_version` 大就下载覆盖并 reload。「关于」面板里也有「检查界面更新」按钮（`AndroidModel.checkUpdate()`）。以后改 UI 只需 `python3 build_web.py` + 把 `UI_VERSION` +1 再 push，不用重装。
+- 界面改为 App 式布局：全屏聊天（消息区自适应高度、输入框贴底、建议问题横向一条、不再挤成三行）、「关于」底部弹出面板装数据卡片/训练结果/表情包墙；并修复流式输出时不自动滚到底部的问题。
+- 权限：`INTERNET` 只用于「首次下载模型 + 检查界面更新」，聊天本身离线。
+
+**旧版 —— 安卓 App 「热梗AI」v2.0（已作废：内置模型 383MB）**
 
 - 安装包约 383MB，`arm64-v8a`，minSdk 23（Android 6.0+），targetSdk 34，包名 `com.memeai.app`。
 - 下载：https://github.com/frank-bonus18/meme-ai/releases/download/v2.0/memeai.apk （>100MB，放不进 git，所以走 Release；仓库里不存 APK）
