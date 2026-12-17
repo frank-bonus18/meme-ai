@@ -18,7 +18,7 @@ DOCS = ROOT / "docs"
 ANDROID_WWW = ROOT / "android-app" / "assets" / "www"
 
 # 界面版本号：改了 template.html 就 +1，App 靠它判断要不要热更新
-UI_VERSION = 4
+UI_VERSION = 5
 
 
 def parse_corpus(text: str):
