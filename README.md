@@ -239,7 +239,16 @@ python3 finetune_lora.py --max_samples 700 --max_steps 350 --batch 1 --grad_accu
 
 ## 6. 安卓 App（真模型离线运行）& 在线体验
 
-**安卓 App 「热梗AI」v3.0（当前版：瘦身壳包 3.4MB + 界面热更新）**
+**安卓 App 「热梗AI」v4.0（当前版：纯原生界面，不用 WebView）**
+
+- 下载：https://github.com/frank-bonus18/meme-ai/releases/download/v4.0/memeai.apk （3.4MB）
+- 界面全部是 Android 原生 View（代码生成，无 XML 布局）：顶栏 / 消息 ScrollView / 横向建议问题 / 底部输入框 / 「关于」对话框（数据卡片、训练结果表、表情包墙）。
+- 消息气泡 = TextView + 可选的表情包 ImageView（`BitmapFactory` 直接解 `filesDir/www/stickers/*.jpg`）；`[表情:名称]` 由 `MainActivity.renderAssistant()` 用正则拆出来，流式生成时边出字边更新气泡并自动滚到底。
+- 模型：`LlamaBridge`（JNI → llama.cpp）照旧；复用 `filesDir/qwen-meme-v3-q4km.gguf`（v2.0/v3.0 已释放过就直接用），全新安装首次启动从 [v3.0 Release](https://github.com/frank-bonus18/meme-ai/releases/download/v3.0/qwen-meme-v3-q4km.gguf) 下载一次。
+- 没有网页就没有 HTML 热更新了：改界面要重新装一个 APK（不过包只有 3.4MB）。`assets/www/index.html` 仍保留，给 GitHub Pages 网页版用。
+- 权限：`INTERNET` 只用于全新安装时首次下载模型，聊天本身离线。
+
+**旧版 —— v3.0（瘦身壳包 3.4MB + HTML 界面热更新，WebView 套壳，已作废）**
 
 - 下载：https://github.com/frank-bonus18/meme-ai/releases/download/v3.0/memeai.apk （3.4MB）
 - **模型不再打进 APK**：装过 v2.0 的手机升级后直接复用应用目录里已有的 `filesDir/qwen-meme-v3-q4km.gguf`，0 下载；全新安装时首次启动自动从同一 Release 下载 `qwen-meme-v3-q4km.gguf`（398MB，只下一次，有进度条）。
